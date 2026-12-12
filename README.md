@@ -53,3 +53,5 @@ Spring Boot (`4.1.3`, Java 21) project wired with:
 ```powershell
 docker compose down
 ```
+![img.png](img.png)
+![img_1.png](img_1.png)
