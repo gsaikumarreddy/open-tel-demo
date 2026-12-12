@@ -1,0 +1,36 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: open-tel-service
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+otel:
+  service:
+    name: ${spring.application.name}
+  resource:
+    attributes:
+      deployment.environment: local
+  exporter:
+    otlp:
+      endpoint: http://localhost:4318
+      protocol: http/protobuf
+  logs:
+    exporter: otlp
+  metrics:
+    exporter: otlp
+  traces:
+    exporter: otlp
+  metric:
+    export:
+      # Export metrics every 10s (default is 60s) so updates appear quickly in the collector
+      interval: 10000
+  instrumentation:
+    log4j-appender:
+      enabled: true

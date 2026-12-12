@@ -1,0 +1,97 @@
+Configuration:
+  status: WARN
+  monitorInterval: 30
+
+  Properties:
+    Property:
+      - name: LOG_DIR
+        value: logs
+      - name: APP_LOG_NAME
+        value: open-tel
+      - name: LOG_PATTERN
+        value: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%t] %-5level %logger{36} [trace_id=%X{trace_id} span_id=%X{span_id} trace_flags=%X{trace_flags}] - %msg%n"
+
+  Appenders:
+    Console:
+      name: ConsoleAppender
+      target: SYSTEM_OUT
+      PatternLayout:
+        pattern: ${LOG_PATTERN}
+
+    RollingFile:
+      # Main application rolling log file
+      - name: AppRollingFileAppender
+        fileName: ${LOG_DIR}/${APP_LOG_NAME}.log
+        filePattern: "${LOG_DIR}/archive/${APP_LOG_NAME}-%d{yyyy-MM-dd}-%i.log.gz"
+        PatternLayout:
+          pattern: ${LOG_PATTERN}
+        Policies:
+          OnStartupTriggeringPolicy: {}
+          TimeBasedTriggeringPolicy:
+            interval: 1
+            modulate: true
+          SizeBasedTriggeringPolicy:
+            size: 10 MB
+        DefaultRolloverStrategy:
+          max: 14
+          Delete:
+            basePath: ${LOG_DIR}/archive
+            maxDepth: 1
+            IfFileName:
+              glob: "${APP_LOG_NAME}-*.log.gz"
+            IfLastModified:
+              age: 30d
+
+      # Dedicated rolling log file for ERROR-level logs
+      - name: ErrorRollingFileAppender
+        fileName: ${LOG_DIR}/${APP_LOG_NAME}-error.log
+        filePattern: "${LOG_DIR}/archive/${APP_LOG_NAME}-error-%d{yyyy-MM-dd}-%i.log.gz"
+        PatternLayout:
+          pattern: ${LOG_PATTERN}
+        ThresholdFilter:
+          level: ERROR
+          onMatch: ACCEPT
+          onMismatch: DENY
+        Policies:
+          TimeBasedTriggeringPolicy:
+            interval: 1
+            modulate: true
+          SizeBasedTriggeringPolicy:
+            size: 10 MB
+        DefaultRolloverStrategy:
+          max: 14
+          Delete:
+            basePath: ${LOG_DIR}/archive
+            maxDepth: 1
+            IfFileName:
+              glob: "${APP_LOG_NAME}-error-*.log.gz"
+            IfLastModified:
+              age: 30d
+
+    # Forwards Log4j2 log events to the OpenTelemetry SDK -> OTel Collector via OTLP
+    OpenTelemetry:
+      name: OpenTelemetryAppender
+      captureExperimentalAttributes: true
+      captureCodeAttributes: false
+      captureMarkerAttribute: true
+      contextDataAttributesIncluded: "*"
+      contextDataAttributesExcluded: "password,token,*-secret"
+
+  Loggers:
+    Logger:
+      - name: com.example.opentel
+        level: INFO
+        additivity: false
+        AppenderRef:
+          - ref: ConsoleAppender
+          - ref: AppRollingFileAppender
+          - ref: ErrorRollingFileAppender
+          - ref: OpenTelemetryAppender
+
+    Root:
+      level: INFO
+      AppenderRef:
+        - ref: ConsoleAppender
+        - ref: AppRollingFileAppender
+        - ref: ErrorRollingFileAppender
+        - ref: OpenTelemetryAppender
